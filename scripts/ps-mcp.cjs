@@ -18,7 +18,11 @@ function png(b){
   return [w,h]
 }
 const db=require('../assets/styles.json'),plan=require('./plan.cjs');
-function makePlan(){return plan(db,fs.existsSync(join('brief.json'))?JSON.parse(read('brief.json')):{})}
+function makePlan(){
+  const brief=fs.existsSync(join('brief.json'))?JSON.parse(read('brief.json')):{};
+  const files=fs.readdirSync(root,{withFileTypes:true}).filter(e=>e.isFile()).map(e=>e.name);
+  return plan.bindReferences(plan(db,brief),files)
+}
 function inspect(){
   const sizes=[],brief=makePlan(),offset=['rough','ink','flat'].indexOf(brief.start);
   let w,h,hashes={};
@@ -72,14 +76,14 @@ function collect(){
   check(png(b).join(',')===[w,h].join(','),'PNG size mismatch');
   return {status:'verified',photoshop:decodeURIComponent(version),canvas:[+w,+h],groups:nr,comps:nr,layers:nl,glazes:now.glazes.length,profile:now.profile,psd:join('ST22.psd'),png:join('ST22.png'),sha256:[sha(a),sha(b)]}
 }
-const ops={ps_check:inspect,ps_prepare:prepare,ps_collect:collect,ps_styles:()=>db.styles,ps_plan:makePlan,ps_portable:()=>require('./portable.cjs')(inspect(),input,join),ps_verify:()=>require('./portable.cjs')(inspect(),input,join,true)};
-const desc=['Validate the supplied aligned local PNG stages and optional region polygons.','Create one fixed Photoshop job. Run its JSX inside Photoshop before collecting.','Verify the Photoshop re-open receipt and both exports.','List the available eight rendering profiles.','Read optional brief.json and return sequential art prompts.','Write and verify local PSD and PNG with no Photoshop host.','Verify existing portable PSD and PNG against stage files.'];
+const ops={ps_check:inspect,ps_prepare:prepare,ps_collect:collect,ps_styles:()=>db.styles,ps_plan:makePlan,ps_review:()=>require("./review.cjs")(makePlan(),fs.existsSync(join("landmarks.json"))?JSON.parse(read("landmarks.json")):null),ps_portable:()=>require('./portable.cjs')(inspect(),input,join),ps_verify:()=>require('./portable.cjs')(inspect(),input,join,true)};
+const desc=['Validate the supplied aligned local PNG stages and optional region polygons.','Create one fixed Photoshop job. Run its JSX inside Photoshop before collecting.','Verify the Photoshop re-open receipt and both exports.','List the available eight rendering profiles.','Map optional local reference roles, sequential art prompts and visual checks.','Compare manually marked landmarks, independent of the PSD checks.','Write and verify local PSD and PNG with no Photoshop host.','Verify existing portable PSD and PNG against stage files.'];
 function rpc(m){
   const {id,method,params:p={}}=m; if(id===undefined)return;
   let reply={jsonrpc:'2.0',id};
   function error(code,message){return {...reply,error:{code,message}}}
   if(m.jsonrpc!=='2.0')return error(-32600,'Invalid Request');
-  if(method==='initialize')reply.result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(p.protocolVersion)?p.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'shengtu22-photoshop',version:'2.0.0'}};
+  if(method==='initialize')reply.result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(p.protocolVersion)?p.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'shengtu22-photoshop',version:'3.0.0'}};
   else if(method==='ping')reply.result={};
   else if(method==='tools/list')reply.result={tools:Object.keys(ops).map((name,i)=>({name,description:desc[i],inputSchema:{type:'object',properties:{},additionalProperties:false}}))};
   else if(method==='tools/call'){
