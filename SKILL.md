@@ -1,6 +1,6 @@
 ---
 name: shengtu22
-description: "生图22。按兽设、动作或参考图创作兽人及动物头像、贴纸、立绘、双人互动、设定页和场景插画。可选糖彩贴纸或光影绘本的八种画法，也能混用造型与光影。用户点名生图22、要求按这两批画稿生图、续画草稿、线稿上色、局部修稿或通过 Photoshop MCP 做分层 PSD 时使用。"
+description: "生图22。按兽设、动作或参考图创作兽人及动物头像、贴纸、立绘、双人互动、设定页和场景插画。可选糖彩贴纸或轻线薄涂（旧称光影绘本）的八种预设，也能混用造型与光影。用户点名生图22、要求按这两批画稿生图、续画草稿、线稿上色、局部修稿或通过 Photoshop MCP 做分层 PSD 时使用。"
 ---
 
 # 生图22
@@ -11,11 +11,19 @@ description: "生图22。按兽设、动作或参考图创作兽人及动物头�
 
 ## 选择主画风和可选光影
 
-按编号、名称、画面用途选一个主画风。原版 A 糖彩贴纸包含 A1 亮底图形、A2 图形叙事、A3 暗底霓虹、A4 环境叙事。新版 B 光影绘本包含 B1 林隙斑光、B2 晴空水色、B3 暗场局部光、B4 清透图版。指定 A 或 B 而无其他条件分别取 A1、B1。未指定时跟随当前作品，没上下文就取 A1。混用时主编号决定比例、构图和线条，第二编号仅借局部用光与色调。不要把两个角色设定混在一起。
+按编号、名称、画面用途选一个主画风。原版 A 糖彩贴纸包含 A1 亮底图形、A2 图形叙事、A3 暗底霓虹、A4 环境叙事。B 轻线薄涂（兼容旧名光影绘本）包含 B1 林隙斑光、B2 晴空水色、B3 暗场局部光、B4 清透图版。指定 A 或 B 而无其他条件分别取 A1、B1。未指定时跟随当前作品，没上下文就取 A1。混用时主编号决定比例、构图和线条，第二编号仅借局部用光与色调。不要把两个角色设定混在一起。
 
 - 选型、统计与冲突处理见[画风索引](references/atlas.md)。复核 40 条标注见 [A 表](references/samples.csv) 与 [B 表](references/scenes.csv)。
-- A 查[原版画法](references/style.md)、[原版分步模板](references/studio.md)和[委托示例](references/examples.md)。B 查[光影绘本分步模板](references/painting.md)。混用时以主选项的几何为准。
+- A 查[原版画法](references/style.md)、[原版分步模板](references/studio.md)和[委托示例](references/examples.md)。B 查[轻线薄涂分步模板](references/painting.md)。混用时以主选项的几何为准。
 - 预设与色票见 [styles.json](assets/styles.json)。在技能根目录运行 `node scripts/plan.cjs` 列出选项，`node scripts/plan.cjs A1 "小熊借伞" B1` 生成四段提示。也可把 [B1 示例简报](assets/forest-brief.json) 按委托改写为新任务目录里的 brief.json，再调用 ps_plan。脚本不向模型上传任何东西。
+
+## 从造型开始校准
+
+起稿前读[两组画法对照与返修](references/calibration.md)。有用户画风参考时必须先看图，选角度接近的脸与一张笔触参考。无指定样本时按组看[挥爪头像](assets/moon-post.png)或[林间递信](assets/forest-post.png)。只借画法，不借角色。两组对照时共享设定，分别起草、清线。仅试光时复用平涂。不要把笼统的绘本、电影感或高精细标签写进模型指令。
+
+- A 先压低眼轴和长直上睑，让矮 U、牙尖与颊弧读出情绪，再画粗细彩线和少量一阶投影。
+- B 先看鼻点与眼下缘、颊面和下颌弧，再画被上睑压住的宽虹膜。用轻细复线与断边，先并大影，焦点才透色。
+- 每步查看实图并执行计划里的 review。眼形、表情和剪影与目标不合，先局部返修再继续。用户设定优先，闭眼不要强加虹膜。
 
 ## 用同一张图连续绘制
 
@@ -24,12 +32,12 @@ description: "生图22。按兽设、动作或参考图创作兽人及动物头�
 3. 平涂 flat.png。编辑清线，按设定分区填色，分开口鼻、眼底、衣物、爪和道具。检查左右眼、服饰标记、遮挡和尾数。尚不画最终光效。
 4. 完稿 final.png。编辑平涂。A 做一阶投影、分区染线、偏心眼光和留白。B 先让同一光源作用于角色与环境，补接触影和反射，局部吃掉轮廓，焦点才加硬边。必要时在 PS 中另加可关闭的光色层。
 
-可用生图模型先生成再逐阶段编辑，每次附上最近通过的画面与必要设定。看图核对眼神、接触、远近、剪影和道具。漂移就回到最后通过的阶段局部返修，不靠整图缩放校正五官。请求仅在 PS 内创作时遵守工具限制。缺少前期原稿时照实标明可交付的阶段，禁止伪造制作历史。
+可用生图模型先生成再逐阶段编辑，清线起每次先附最近通过的稿子，再按需附设定与画法参考，逐张说明用途。ps_plan 返回的 inputs 只是顺序建议，需在宿主实际附图并按真实顺序修正编号。看图核对眼神、接触、远近、剪影和道具。漂移就回到最后通过的阶段局部返修，不靠整图缩放校正五官。请求仅在 PS 内创作时遵守工具限制。缺少前期原稿时照实标明可交付的阶段，禁止伪造制作历史。
 
 ## Photoshop MCP
 
-优先使用实际可用的 Photoshop MCP。随附的[本地服务](scripts/ps-mcp.cjs)由[客户端](scripts/job.cjs)启动，流程和参数见[操作说明](references/photoshop.md)及[新版选项](references/production.md)。先 ps_styles 或 ps_plan，再做阶段绘制。准备齐从起始阶段到完稿的 RGB 真彩 PNG 后，用 ps_check 校验。可按当前完稿重标 regions.json 与 glazes.json。ps_prepare 生成[脚本](scripts/paint.jsx)的固定任务副本，需在 Photoshop 执行 run.jsx 后才能 ps_collect。仅 verified 表示有原生 Photoshop 回执。无宿主时可用 [ps_portable](scripts/portable.cjs) 输出带阶段组与图层复合的 PSD 和 PNG，调用 ps_verify 可独立复核，明确其通过的文件检查和未验证的宿主。每次用新任务目录，保留源文件。
+优先使用实际可用的 Photoshop MCP。随附的[本地服务](scripts/ps-mcp.cjs)由[客户端](scripts/job.cjs)启动，流程和参数见[操作说明](references/photoshop.md)及[新版选项](references/production.md)。先 ps_styles 或 ps_plan，再做阶段绘制。可用 ps_review 比较人工标注的位置，输出只提示复核，不代替看图。准备齐从起始阶段到完稿的 RGB 真彩 PNG 后，用 ps_check 校验。可按当前完稿重标 regions.json 与 glazes.json。ps_prepare 生成[脚本](scripts/paint.jsx)的固定任务副本，需在 Photoshop 执行 run.jsx 后才能 ps_collect。仅 verified 表示有原生 Photoshop 回执。无宿主时可用 [ps_portable](scripts/portable.cjs) 输出带阶段组与图层复合的 PSD 和 PNG，调用 ps_verify 可独立复核，明确其通过的文件检查和未验证的宿主。每次用新任务目录，保留源文件。
 
 续画时在 brief.json 写入 `"start":"ink"` 或 `"start":"flat"`，从已提供的原稿开始，分别保留 3 或 2 个阶段。例 `node scripts/plan.cjs A1 "共撑伞" B1 4:3 ink`。已有的阶段直接使用，不再生成。没有先前草稿就不补造。
 
-交付时说明所选画法、已完成阶段与可调整层。区分模型画面、完稿选区、光色层和逐笔过程；不要把白底当透明、把选区称作完整拆件或声称未执行过的操作已完成。
+交付时说明所选画法、已完成阶段与可调整层。区分模型画面、完稿选区、光色层和逐笔过程。不要把白底当透明、把选区称作完整拆件或声称未执行过的操作已完成。
