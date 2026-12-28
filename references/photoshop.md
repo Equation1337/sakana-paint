@@ -1,5 +1,7 @@
 # Photoshop 执行说明
 
+本页说明原版四阶段基础操作。续画不要求补齐起点之前的图。新版画风选项、微量裁边、独立光色层和离线导出见同目录 production.md。
+
 ## 选择通道
 
 先查看实际可用的 Photoshop 工具及参数。如果已有能读文档、管理图层、执行 JSX 和导出 PSD 的连接，优先用它在新文档中工作。只有裁图、滤镜或生成图片能力时不能据此报告已经操作过 PSD。没有完整连接时，用随附的局部 stdio MCP 和 Photoshop 自带脚本功能。这里的 MCP 负责输入检查、创建本地任务、核验回执。Photoshop 进程执行实际建组、分层、保存、复开和导出，二者通过本地文件交接。它不是 Adobe 官方插件，不需要永久注册。
@@ -13,7 +15,7 @@
 [{"label":"胸扣精修","points":[[0.48,0.71],[0.56,0.71],[0.56,0.79],[0.48,0.79]]}]
 ```
 
-3. 使用 Node.js 18 或更新版本，不需要安装第三方模块。切到技能根目录，按次运行下列命令，用实际任务目录替换示例。每次 job.cjs 都通过 stdio 完成 initialize、tools/list 和 tools/call。已有支持 stdio 的客户端也可以直接启动 node，以 scripts/ps-mcp.cjs 的绝对路径和任务目录的绝对路径作两个参数。三个工具的调用参数均为 {}。
+3. 使用 Node.js 18 或更新版本，不需要安装第三方模块。切到技能根目录，按次运行下列命令，用实际任务目录替换示例。每次 job.cjs 都通过 stdio 完成 initialize、tools/list 和 tools/call。已有支持 stdio 的客户端也可以直接启动 node，以 scripts/ps-mcp.cjs 的绝对路径和任务目录的绝对路径作两个参数。全部工具的调用参数均为 {}。
 
 ```text
 node scripts/job.cjs "D:/Art/Fox-v01" ps_check
