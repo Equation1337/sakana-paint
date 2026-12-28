@@ -1,0 +1,4 @@
+interface:
+  display_name: "生图22"
+  short_description: "按二十张参考画稿提炼兽设画风，从草稿到彩色线稿再到分层成图"
+  default_prompt: "用 $shengtu22 按我的兽设画一张方形头像，保留草稿、线稿、平涂和成图，用 Photoshop MCP 整理分层。"
