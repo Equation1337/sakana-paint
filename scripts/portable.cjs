@@ -52,8 +52,10 @@ module.exports=function portable(j,input,join,verify=false){
  }
  let uid=10;
  const layer=(name,data,opts={})=>({id:uid++,name,imageData:image(data),...opts});
- const rough=j.offset===0?read('rough'):null,ink=j.offset<2?read('ink'):null,flat=read('flat'),base=read('final'),merged=Buffer.from(base);
- const pieces=[layer('平涂底稿 · 关闭局部时显示',flat),layer('场景与角色 · 未分选部分',base)];
+ const raw=Object.fromEntries(j.stages.map(s=>[s.key,read(s.key)]));
+ const base=raw[j.profile.stop],merged=Buffer.from(base),pieces=[];
+ if(j.under)pieces.push(layer('底稿 · '+j.under,raw[j.under]));
+ if(j.profile.stop==='final')pieces.push(layer('完稿 · 未分选部分',base));
  for(const s of [...j.parts,...j.glazes]){
    const {x,y,W,H,alpha}=raster(s),data=Buffer.alloc(W*H*4);
    const light=!!s.mode, color=light?Buffer.from(s.color,'hex'):null;
@@ -80,14 +82,18 @@ module.exports=function portable(j,input,join,verify=false){
    assert(count>0,'Empty polygon');
    pieces.push({id:uid++,name:s.label,top:y,left:x,imageData:image(data,W,H),...(light?{opacity:Math.round(s.opacity*2.55)/255,blendMode:s.mode}:{})});
  }
- const sets=[rough?[layer('蓝铅结构稿',rough)]:[],ink?[layer('纸白',buf().fill(255)),layer('清线',ink,{blendMode:'multiply'})]:[],[layer('固有色',flat)],pieces].slice(j.offset);
- const list=['01  草稿','02  线稿','03  平涂','04  完稿'].slice(j.offset).map((name,i)=>({id:22001+i,name,capturedInfo:1,comment:'ST22 '+j.profile.style+' / '+j.profile.light}));
+ const sets=j.stages.map(s=>s.key==='final'?pieces:s.key==='ink'?
+   [layer('纸白',buf().fill(255)),layer('清线',raw.ink,{blendMode:'multiply'})]:[layer(s.title,raw[s.key])]);
+ assert.equal(sets.flat().length,j.layers);
+ const list=j.stages.map((s,i)=>({id:22001+i,name:s.title,capturedInfo:1,comment:'ST22 '+j.profile.style+' / '+j.profile.light+' / '+j.profile.key+' / '+j.profile.from}));
  const children=sets.map((layers,i)=>({id:uid++,name:list[i].name,opened:i===sets.length-1,hidden:i!==sets.length-1,blendMode:'pass through',children:layers,comps:{settings:list.map((e,k)=>({compList:[e.id],enabled:k===i}))}}));
  const file=verify?input('Portable.psd',512*1024*1024):psd.writePsdBuffer({width:w,height:h,children,imageData:image(merged),imageResources:{layerComps:{list,lastApplied:list.at(-1).id}}},{generateThumbnail:false});
  const out=verify?input('Portable.png'):PNG.sync.write(image(merged),{colorType:2});
  const decoded=psd.readPsd(file,{useImageData:true,skipThumbnail:true});
  assert.equal(decoded.width,w);assert.equal(decoded.height,h);assert.equal(decoded.children.length,list.length);assert.equal(decoded.imageResources.layerComps.list.length,list.length);
  decoded.children.forEach((g,i)=>{
+   assert.equal(decoded.imageResources.layerComps.list[i].name,list[i].name);
+   assert.equal(decoded.imageResources.layerComps.list[i].comment,list[i].comment);
    assert.equal(!!g.hidden,i!==sets.length-1);assert.equal(g.name,list[i].name);assert.equal(g.children.length,sets[i].length);
    for(const [k,l] of g.children.entries()){
      const orig=sets[i][k];assert.equal(l.name,orig.name);assert.equal(l.left,orig.left||0);assert.equal(l.top,orig.top||0);

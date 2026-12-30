@@ -18,22 +18,58 @@ function png(b){
   return [w,h]
 }
 const db=require('../assets/styles.json'),plan=require('./plan.cjs');
-function makePlan(){
+function makePlan(overrides={}){
   const brief=fs.existsSync(join('brief.json'))?JSON.parse(read('brief.json')):{};
   const files=fs.readdirSync(root,{withFileTypes:true}).filter(e=>e.isFile()).map(e=>e.name);
-  return plan.bindReferences(plan(db,brief),files)
+  return plan.bindReferences(plan(db,Object.keys(overrides).length?{...brief,...overrides}:brief),files)
+}
+function progress(brief){
+  const sizes=[],hashes={},done=[],remaining=[];
+  let w,h;
+  const [rw,rh]=brief.ratio.split(':').map(Number),trim=brief.registration==='trim-edge';
+  for(const stage of brief.stages){
+    if(!fs.existsSync(join(stage.file))){remaining.push(stage);continue}
+    check(!remaining.length,'Missing earlier stage: '+remaining[0]?.file);
+    const bytes=input(stage.file),[x,y]=png(bytes);
+    check(Math.abs(x*rh-y*rw)<=Math.max(rh,rw)*(trim?4:1),'Canvas ratio differs from '+brief.ratio+' at '+stage.file);
+    if(!w){w=x;h=y} sizes.push([x,y]);w=Math.min(w,x);h=Math.min(h,y);
+    const hash=sha(bytes);
+    check(!Object.values(hashes).includes(hash),'Duplicate stage: '+stage.file);
+    hashes[stage.key]=hash;done.push(stage.file);
+  }
+  for(const [x,y] of sizes)check(x-w<=(trim?Math.min(3,w*0.005):0)&&y-h<=(trim?Math.min(3,h*0.005):0),'Stage dimensions differ. Re-align before compositing.');
+  return {w,h,sizes,hashes,done,remaining};
+}
+function review(p){return require('./review.cjs')(p,fs.existsSync(join('landmarks.json'))?JSON.parse(read('landmarks.json')):null)}
+function values(p){
+  return require('./values.cjs')(p,fs.existsSync(join('values.json'))?JSON.parse(read('values.json')):null,
+    n=>fs.existsSync(join(n))?input(n):null);
+}
+function next(){
+  const p=makePlan(),{done,remaining}=progress(p),last=p.stages[done.length-1];
+  const marks=review(p),tone=values(p);
+  check(!marks.results||marks.results.length<=done.length,'Landmarks run ahead of the images');
+  const warnings=[...(marks.results||[]).filter(m=>m.warnings.length),...(tone.results||[]).filter(m=>m.warning)];
+  const stage=remaining[0]||null;
+  return {status:warnings.length?'review':stage?stage.source==='provided'?'provide':'draw':'files-ready',
+    done,manual:last?{file:last.file,review:last.review,repair:last.repair}:null,warnings,next:stage};
+}
+function lights(){
+  const p=makePlan(),{hashes}=progress(p);
+  check(hashes.flat,'Supply flat.png on the selected route before light studies');
+  const studies=[];
+  for(const key of ['diffuse','side','rembrandt','rim','bottom','top']){
+    if(key==='rembrandt'&&p.route==='scene')continue;
+    const from=p.from==='center'&&['side','rembrandt'].includes(key)?'left':p.from;
+    const changes={start:'flat',provided:true,stop:'split',pipeline:'full',key,from};
+    const study=makePlan(changes).stages[1];
+    studies.push({folder:key,changes,study});
+  }
+  return {base:'flat.png',sha256:hashes.flat,note:'各用新目录和同一张平涂。更换光位时移除冲突的光图和旧光向文字。',studies};
 }
 function inspect(){
-  const sizes=[],brief=makePlan(),offset=['rough','ink','flat'].indexOf(brief.start);
-  let w,h,hashes={};
-  for(const stage of ['rough','ink','flat','final'].slice(offset)){
-    const bytes=input(stage+'.png'),[x,y]=png(bytes);
-    if(!w){w=x;h=y} sizes.push([x,y]);w=Math.min(w,x);h=Math.min(h,y);
-    hashes[stage]=sha(bytes)
-  }
-  const trim=brief.registration==='trim-edge';
-  for(const [x,y] of sizes)check(x-w<=(trim?Math.min(3,w*0.005):0)&&y-h<=(trim?Math.min(3,h*0.005):0),'Stage dimensions differ. Re-align before compositing.');
-  check(new Set(Object.values(hashes)).size===4-offset,'Duplicated stages. Check the inputs.');
+  const brief=makePlan(),{w,h,hashes,sizes,remaining}=progress(brief);
+  check(!remaining.length,'Missing stage: '+remaining[0]?.file);
   const parts=fs.existsSync(join('regions.json'))?JSON.parse(read('regions.json')):[];
   check(Array.isArray(parts)&&parts.length<=16,'Invalid region list');
   const glazes=fs.existsSync(join('glazes.json'))?JSON.parse(read('glazes.json')):[];
@@ -50,8 +86,14 @@ function inspect(){
     if(glaze) check(['multiply','screen'].includes(r.mode)&&typeof r.color==='string'&&/^[A-Fa-f0-9]{6}$/.test(r.color)&&Number.isFinite(r.opacity)&&r.opacity>=1&&r.opacity<=60&&Number.isFinite(r.feather)&&r.feather>=0&&r.feather<=0.12,'Bad lighting settings');
     check(Object.keys(r).every(k=>keys.includes(k)),'Extra keys in region')
   }
-  const profile={start:brief.start,style:brief.style,light:brief.light,registration:brief.registration};
-  return {w,h,hashes,parts,glazes,profile,sizes,offset}
+  check(brief.stop==='final'||(!parts.length&&!glazes.length),'Regions and glazes require final');
+  const stages=brief.stages.map(({key,title})=>({key,title}));
+  const under=brief.stop==='final'&&stages.length>1?(stages.some(s=>s.key==='flat')?'flat':stages.at(-2).key):null;
+  check(!parts.length||under,'Regions require a prior stage');
+  const {start,stop,style,light,key,from,registration,route,pipeline}=brief;
+  const profile={start,stop,style,light,key,from,registration,route,pipeline};
+  const layers=stages.length+Number(stages.some(s=>s.key==='ink'))+Number(!!under)+parts.length+glazes.length;
+  return {w,h,hashes,parts,glazes,profile,sizes,stages,under,layers}
 }
 function prepare(){
   const j={...inspect(),id:crypto.randomBytes(12).toString('hex')};
@@ -64,10 +106,9 @@ function prepare(){
 }
 function collect(){
   const j=JSON.parse(read('job.json')),now=inspect();
-  check(JSON.stringify(now.hashes)===JSON.stringify(j.hashes)&&JSON.stringify(now.parts)===JSON.stringify(j.parts),'Input changed');
-  check(JSON.stringify(j.glazes||[])===JSON.stringify(now.glazes)&&(!j.profile||JSON.stringify(j.profile)===JSON.stringify(now.profile)),'Lighting or style changed');
+  for(const k of Object.keys(now))check(JSON.stringify(j[k])===JSON.stringify(now[k]),'Job changed: '+k);
   if(!fs.existsSync(join('receipt.txt')))return {status:'pending',script:join('run.jsx')};
-  const nr=4-now.offset, nl=6+now.parts.length+now.glazes.length-[0,1,3][now.offset];
+  const nr=now.stages.length,nl=now.layers;
   const [s,id,version,w,h,stat]=read('receipt.txt').trim().split('|');check(j.id===id,'Wrong task');
   if(s!=='OK')throw Error('Photoshop '+decodeURIComponent(version)+' line '+h+': '+decodeURIComponent(w));
   check(+w===j.w&&+h===j.h&&stat===[nr,nr,nl].join(','),'Unexpected stage structure '+stat);
@@ -76,14 +117,28 @@ function collect(){
   check(png(b).join(',')===[w,h].join(','),'PNG size mismatch');
   return {status:'verified',photoshop:decodeURIComponent(version),canvas:[+w,+h],groups:nr,comps:nr,layers:nl,glazes:now.glazes.length,profile:now.profile,psd:join('ST22.psd'),png:join('ST22.png'),sha256:[sha(a),sha(b)]}
 }
-const ops={ps_check:inspect,ps_prepare:prepare,ps_collect:collect,ps_styles:()=>db.styles,ps_plan:makePlan,ps_review:()=>require("./review.cjs")(makePlan(),fs.existsSync(join("landmarks.json"))?JSON.parse(read("landmarks.json")):null),ps_portable:()=>require('./portable.cjs')(inspect(),input,join),ps_verify:()=>require('./portable.cjs')(inspect(),input,join,true)};
-const desc=['Validate the supplied aligned local PNG stages and optional region polygons.','Create one fixed Photoshop job. Run its JSX inside Photoshop before collecting.','Verify the Photoshop re-open receipt and both exports.','List the available eight rendering profiles.','Map optional local reference roles, sequential art prompts and visual checks.','Compare manually marked landmarks, independent of the PSD checks.','Write and verify local PSD and PNG with no Photoshop host.','Verify existing portable PSD and PNG against stage files.'];
+const ops={
+ ps_styles:()=>db.styles,ps_plan:makePlan,ps_next:next,ps_lights:lights,
+ ps_review:()=>review(makePlan()),ps_values:()=>{const p=makePlan();progress(p);return values(p)},
+ ps_check:inspect,ps_prepare:prepare,ps_collect:collect,
+ ps_portable:()=>require('./portable.cjs')(inspect(),input,join),
+ ps_verify:()=>require('./portable.cjs')(inspect(),input,join,true)
+};
+const desc=[
+ 'List eight drawing styles.', 'Plan the ordered drawing edits, review checks and input roles.',
+ 'Read the completed prefix and provide the next edit or review warning.',
+ 'Plan independent light studies from the same existing flat image.',
+ 'Compare manually placed landmarks.', 'Compare marked lit/shaded point pairs using local PNGs.',
+ 'Check stage sizes, format, digests, regions and export structure.',
+ 'Create the local JSX job for Photoshop.', 'Check Photoshop reopen receipt and both exports.',
+ 'Build and check an offline PSD and PNG.', 'Recheck the offline outputs against the stage files.'
+];
 function rpc(m){
   const {id,method,params:p={}}=m; if(id===undefined)return;
   let reply={jsonrpc:'2.0',id};
   function error(code,message){return {...reply,error:{code,message}}}
   if(m.jsonrpc!=='2.0')return error(-32600,'Invalid Request');
-  if(method==='initialize')reply.result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(p.protocolVersion)?p.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'shengtu22-photoshop',version:'3.0.0'}};
+  if(method==='initialize')reply.result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(p.protocolVersion)?p.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'shengtu22-photoshop',version:'4.0.0'}};
   else if(method==='ping')reply.result={};
   else if(method==='tools/list')reply.result={tools:Object.keys(ops).map((name,i)=>({name,description:desc[i],inputSchema:{type:'object',properties:{},additionalProperties:false}}))};
   else if(method==='tools/call'){

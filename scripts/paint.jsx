@@ -81,30 +81,39 @@
         if(local("receipt.txt").exists||local("ST22.psd").exists||local("ST22.png").exists)throw Error("Use a new folder. No overwrites.");
         app.preferences.rulerUnits=Units.PIXELS;
         app.displayDialogs=DialogModes.NO;
-        openStage(["rough","ink","flat"][job.offset]);
+        openStage(job.stages[0].key);
         doc=temp.duplicate("ST22",false);temp.close(SaveOptions.DONOTSAVECHANGES);temp=null;
         app.activeDocument=doc;
-        var groups=[],pencil=doc.activeLayer;
-        if(pencil.isBackgroundLayer)pencil.isBackgroundLayer=false;
-        if(job.offset===0){pencil.name="01 结构与动态";
-        groups.push(group("01  草稿",pencil));}
-        if(job.offset<2){var line=job.offset===1?pencil:layer("ink","02  清线 · 正片叠底");line.name="02  清线 · 正片叠底";
-        var g2=group("02  线稿",line);groups.push(g2);
-        var paper=g2.artLayers.add();paper.name="纸白 · 可替换为试色层";active(paper);
-        var white=new SolidColor();white.rgb.hexValue="FFFFFF";
-        doc.selection.selectAll();doc.selection.fill(white,ColorBlendMode.NORMAL,100,false);
-        doc.selection.deselect();paper.move(line,ElementPlacement.PLACEAFTER);line.blendMode=BlendMode.MULTIPLY;}
-        var flat=job.offset===2?pencil:layer("flat","03  固有色原稿");flat.name="03  固有色原稿";groups.push(group("03  平涂",flat));
-        var top=layer("final","04  主色、染线与背景");var g4=group("04  完稿",top);groups.push(g4);
-        phase="underpaint";
-        var backup=flat.duplicate();backup.move(top,ElementPlacement.PLACEAFTER);backup.name="底色 · 关闭局部精修时显示";backup.visible=true;
-        for(var t=0;t<job.parts.length;t++){phase="region "+t;split(top,job.parts[t]);}
-        phase='light accents';
-        for(var a=0;a<job.glazes.length;a++)wash(g4,job.glazes[a]);
+        var groups=[],under=null,top=null;
+        for(var i=0;i<job.stages.length;i++){
+            var stage=job.stages[i];
+            top=i===0?doc.activeLayer:layer(stage.key,stage.title);
+            if(top.isBackgroundLayer)top.isBackgroundLayer=false;
+            top.name=stage.title;
+            var g=group(stage.title,top);groups.push(g);
+            if(stage.key===job.under)under=top;
+            if(stage.key==="ink"){
+                var paper=g.artLayers.add();paper.name="纸白";active(paper);
+                var white=new SolidColor();white.rgb.hexValue="FFFFFF";
+                doc.selection.selectAll();doc.selection.fill(white,ColorBlendMode.NORMAL,100,false);
+                doc.selection.deselect();paper.move(top,ElementPlacement.PLACEAFTER);
+                top.blendMode=BlendMode.MULTIPLY;
+            }
+            if(stage.key==="final"){
+                if(under){
+                    phase="underpaint";
+                    var backup=under.duplicate();backup.move(top,ElementPlacement.PLACEAFTER);
+                    backup.name="底稿 · "+job.under;backup.visible=true;
+                }
+                for(var t=0;t<job.parts.length;t++){phase="region "+t;split(top,job.parts[t]);}
+                phase="light accents";
+                for(var a=0;a<job.glazes.length;a++)wash(g,job.glazes[a]);
+            }
+        }
         phase="layer comps";
         for(var c=0;c<groups.length;c++){
             for(var q=0;q<groups.length;q++) groups[q].visible=(q===c);
-            doc.layerComps.add(groups[c].name,'ST22 '+job.profile.style+' / '+job.profile.light,true,true,true);
+            doc.layerComps.add(groups[c].name,'ST22 '+job.profile.style+' / '+job.profile.light+' / '+job.profile.key+' / '+job.profile.from,true,true,true);
         }
         active(top);var before=stat(doc);
         phase="save layered PSD";
@@ -132,5 +141,5 @@
         try{if(prev)app.activeDocument=prev;}catch(e){}
         app.displayDialogs=dialogs;app.preferences.rulerUnits=units;
     }
-    function groupsName(k){return ["01  草稿","02  线稿","03  平涂","04  完稿"][k+job.offset];}
+    function groupsName(k){return job.stages[k].title;}
 })();
