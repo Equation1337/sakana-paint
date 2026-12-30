@@ -1,78 +1,64 @@
-# 生图22 · 双画风插画工作流 v3
+# 生图22 v4 · 从平涂试光到插画完稿
 
-用同一个兽设画头像、双人互动、设定页或环境插画。A 糖彩贴纸从宽颊、直上睑和圆爪起形。B 轻线薄涂（旧名光影绘本）从鼻点、颊面和虹膜起形。八种预设保留原编号，借光色时保持主画风的线与形。支持从现成的线稿或平涂继续绘制。
+用一句话选择 A1–A4 糖彩贴纸或 B1–B4 轻线薄涂，指定画到哪一步、光从哪里来。可以从零起稿，也能拿现有线稿铺色、用同一张平涂比较灯位，最后在 Photoshop 里逐阶段查看。
 
-| A1 · 月牙邮差 | B1 · 林间投递 |
-|:--:|:--:|
-| <img src="assets/moon-post.png" width="300" alt="大耳狐握信挥爪的方形头像"> | <img src="assets/forest-post.png" width="518" alt="林间树影下，大耳狐俯身把星封信件递给小鸟"> |
+> 用 $shengtu22，保持我这张 B2 雪地小狐平涂的脸型和动作。用同一张底稿分别试右上顶光、右下底光，两张都先停在明暗二分。
 
-同一个月牙邮差。左边用两笔上睑和一颗虎牙画出得意，右边通过视线把脸和鸟喙连在一起。两张分别起稿。下表可打开原图查看每次修改。
+[使用入口](SKILL.md) · [17 集回看索引](references/course.md) · [绘制与返修](references/drawing.md) · [任务字段和命令](references/production.md) · [Photoshop 交付](references/photoshop.md)
 
-|阶段|A1 挥爪邮差|B1 林间投递|
-|---|:--:|:--:|
-|草稿|<img width="165" alt="方图起形" src="examples/moon-rough.png">|<img width="293" alt="横图起形" src="examples/forest-rough.png">|
-|线稿|<img width="165" alt="手写粗线" src="examples/moon-ink.png">|<img width="293" alt="轻线与眼形修正" src="examples/forest-ink.png">|
-|平涂|<img width="165" alt="头像平涂" src="examples/moon-flat.png">|<img width="293" alt="林景平涂" src="examples/forest-flat.png">|
+## 选择路线
 
-[画法对照与返修](references/calibration.md) · [头像简报](assets/moon-brief.json) · [林景简报](assets/forest-brief.json)
+|想画什么|如何说|实际保存|
+|---|---|---|
+|头像或角色|“A1 小熊借伞，左侧光，画到清线”|完整角色有 8 步，本例停在草稿与清线|
+|纯场景|“B2 雪林湖畔，屋子靠右，雪地侧光”|空间、固有色、二分、体积、焦点、完稿，共 6 步|
+|人景合绘|“B1 林间递信，先定栈道透视，再让叶影落到肩头”|空间、草稿、清线、固有色、二分、体积、发束、焦点、完稿，共 9 步|
+|只改光|“现有平涂，保持位置，从右后方打光，只看二分”|原平涂与新二分，共 2 步|
 
-## 开始使用
+主画法 `style` 决定形和线。可用 `light` 借另一编号的冷暖色调，`key` 独立选择柔光、侧光、伦勃朗光、逆光、底光或顶光。`from` 取画面左、中、右。纯场景排除需要面部结构的伦勃朗光。[画风索引与样本统计](references/atlas.md)收录了原先两批标注。
 
-从 **Code → Download ZIP** 下载并解压。把含 [SKILL.md](SKILL.md) 的目录放到支持此格式的技能宿主中，保留 assets、agents、references、scripts 的相对位置。例如在 Codex 中可将目录放到 `~/.codex/skills/shengtu22`。使用支持图像编辑的模型，附上自己的角色设定和已有稿件。
+|糖彩贴纸|轻线薄涂|
+|---|---|
+|A1 亮底图形，表情头像|B1 林隙斑光，树影场景|
+|A2 图形叙事，双人互动|B2 晴空水色，雪景与海面|
+|A3 暗底霓虹，夜色海报|B3 暗场局部光，窗边与灯光|
+|A4 环境叙事，小角色大空间|B4 清透图版，角色设定和动态单图|
 
-> 用 $shengtu22，A1 亮底图形，给我的大耳狐画一张 1:1 挥爪头像。保留月牙刘海和星形封印。
+## 使用
 
-> 用 $shengtu22，B1 林隙斑光，16:9。邮差俯身给树桩上的小鸟递信，阳光从右上方穿过湿叶。保留四阶段和分层 PSD。
-
-> 用 $shengtu22，A1 造型借 B1 的光，4:3。接着我给的清线给犬和熊上色，两人各握住伞柄一端。只交线稿、平涂和完稿。
-
-|糖彩贴纸|适用方向|轻线薄涂|适用方向|
-|---|---|---|---|
-|A1 亮底图形|头像、贴纸、双人合影|B1 林隙斑光|森林、花田、雨后|
-|A2 图形叙事|动作海报、道具特写|B2 晴空水色|海边、雪地、仰拍|
-|A3 暗底霓虹|夜游、太空|B3 暗场局部光|室内、窗缝、灯火|
-|A4 环境叙事|简笔场景、情绪留白|B4 清透图版|设定页、动态海报|
-
-[40 张参考的统计与选型](references/atlas.md) · [A 组标注](references/samples.csv) · [B 组标注](references/scenes.csv) · [原版画法](references/style.md) · [原版示例](references/examples.md) · [糖彩贴纸步骤](references/studio.md) · [轻线薄涂步骤](references/painting.md)
-
-## 规划与创作
-
-工具使用 Node.js 18+。运行命令的起点为本目录。命令中的 JOB 表示一个新的任务目录。先列出画风并生成计划，按需把 [示例简报](assets/forest-brief.json) 改写成 JOB 里的 brief.json。画风、光影、画幅和起点也可直接传给规划器。
+下载本分支或克隆到支持本地技能的客户端的技能目录下，文件夹名为 `shengtu22`。让客户端加载 `SKILL.md`，保留同级 `agents`、`assets`、`references`、`scripts`。命令行示例使用 Node.js 22。
 
 ```sh
+git clone --branch study-light-v4 --single-branch https://github.com/Equation1337/sakana-paint.git shengtu22
+cd shengtu22
 node scripts/plan.cjs
-node scripts/plan.cjs A1 "犬与熊共撑伞" B1 4:3 ink
-node scripts/job.cjs "JOB" ps_plan
+node scripts/plan.cjs B1 "邮差在林间递信" - 16:9 - top combined
 ```
 
-用绘图模型或 Photoshop 连续编辑同一张画，依次存出 rough.png、ink.png、flat.png 与 final.png。模型需由宿主单独调用。默认按四张同尺寸、8 位 RGB、不透明 PNG 检查。简报设置 `"start":"ink"` 时只需后三张，`"start":"flat"` 时只需后两张。若需单改眼睛、道具、光色，按本次构图另画 regions.json 和 glazes.json 中的范围，两个演示的选区不能互用。
-
-把需要使用的图片放进任务目录。**character** 提供身份，**look** 提供画法，**detail** 提供局部笔法，**light** 只负责光色。各选一张或留空，支持 PNG、JPG、JPEG 和 WebP。按 ps_plan 中每步的 inputs 顺序在绘图工具中附图，先核对 review 提醒，再进入下一步。规划器只读取文件名，不上传图片。
-
-可选的 ps_review 比较人工标记的点，检查相对上一步和第一步的累计变化。可参考 [A 的记录](assets/moon-landmarks.json) 和 [B 的记录](assets/forest-landmarks.json)。B 的远眼在修正后触发提醒，见[复核记录](references/painting.md)。新稿需重新标点。
-
-## Photoshop MCP
-
-用内置客户端或把 `node scripts/ps-mcp.cjs "JOB"` 注册为 stdio 服务。MCP 负责检查、创建任务和核对输出。Photoshop 原生路径通过本地脚本执行，只需 Node.js 内置模块。
+把[人景简报](assets/combined-brief.json)、[纯场景简报](assets/lake-brief.json)或[试光简报](assets/light-brief.json)之一复制到单独的任务目录，改名为 `brief.json`。将下方 `JOB` 换成目录路径。
 
 ```sh
-node scripts/job.cjs "JOB" ps_review
-node scripts/job.cjs "JOB" ps_check
-node scripts/job.cjs "JOB" ps_prepare
+node scripts/job.cjs JOB ps_plan
+node scripts/job.cjs JOB ps_next
 ```
 
-在 Photoshop 选择「文件 → 脚本 → 浏览」，运行上一步返回的 run.jsx。然后调用 `node scripts/job.cjs "JOB" ps_collect`。返回 verified 后查看 ST22.psd 与 ST22.png。用「窗口 → 图层复合」切换制作阶段。原版月牙邮差在 Photoshop 28.0.0 复开验收，含 4 个组、4 个复合和 13 个像素层。
+根据返回的输入和提示，使用可用的图像生成或编辑工具，或在 Photoshop 实际作画，按阶段保存 PNG 后再次调用 `ps_next`。有平涂后可用 `ps_lights` 取多套独立计划。工具不会自动把图上传给服务商。`ps_review` 根据人工标点提示漂移，`ps_values` 比较相同材质的受光与暗部。
 
-### 离线导出
+要求原生 PSD 时用 `ps_check` 和 `ps_prepare`，在本机 Photoshop 运行生成的 `run.jsx`，用 `ps_collect` 核对重开回执。缺少 Photoshop 时可选 `ps_portable` 和 `ps_verify` 生成与回读离线 PSD。归档层按实际画过的步骤创建。保留原生工作稿以继续编辑每笔和蒙版。
 
-没有启动 Photoshop 时，可使用附加依赖导出 Portable.psd 和 Portable.png。最后一行能只读复查已有输出。
+## 课程如何进入工作流
 
-```sh
-npm install --no-save --no-package-lock ag-psd@34.4.1 pngjs@7.0.0
-node scripts/job.cjs "JOB" ps_portable
-node scripts/job.cjs "JOB" ps_verify
-```
+参照[天生绘画入门的 17 集视频 BV1rDckzGEiX](https://www.bilibili.com/video/BV1rDckzGEiX/)。P1–6 的同稿光位比较用于二分，P7–9 的透视与素描用于空间和体积，P10–12 分成三种场景练习，P13–17 用于从头像起稿到分轮细化。根据分集画面抽样和可读画内提示整理，未逐句核对音频。新增的文件阶段、工具、质检方法和画风适配由本项目设计。库内不分发原片、课件或参考截图，也没有模型权重训练。
 
-两例均由模型逐阶段编辑，经本地 MCP 离线导出。文件读回与像素合成核验通过，未获得 Photoshop 原生复开回执。各有 4 个组和 4 个图层复合。A 有 12 个像素层，B 有 14 个，均含 6 个局部选区，B 另有 2 个光色层。局部选区从完稿提取，不代表逐笔绘制历史。项目只附匿名标注和原创示例。
+## 旧四阶段样例
 
-[新版工具、字段与验收](references/production.md) · [Photoshop 原生操作](references/photoshop.md) · [预设与色票](assets/styles.json) · [许可证](LICENSE)
+下图保留 v3 真实制作阶段。使用 `pipeline: classic` 可以复用这两份旧任务。它们只展示旧版过程，未补造新版中间图。
+
+|阶段|A1 · 月牙邮差|B1 · 林间投递|
+|---|:---:|:---:|
+|草稿|<img width="165" alt="方图起形" src="examples/moon-rough.png">|<img width="293" alt="横图起形" src="examples/forest-rough.png">|
+|清线|<img width="165" alt="手写粗线" src="examples/moon-ink.png">|<img width="293" alt="轻线与眼形修正" src="examples/forest-ink.png">|
+|平涂|<img width="165" alt="头像平涂" src="examples/moon-flat.png">|<img width="293" alt="林景平涂" src="examples/forest-flat.png">|
+|完稿|<img width="165" alt="大耳狐挥爪" src="assets/moon-post.png">|<img width="293" alt="林间递信" src="assets/forest-post.png">|
+
+[校准与返修](references/calibration.md) · [A 系列旧例](references/studio.md) · [B 系列旧例](references/painting.md) · [旧委托](references/examples.md) · [许可证](LICENSE)
