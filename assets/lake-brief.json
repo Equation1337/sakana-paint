@@ -1,0 +1,13 @@
+{
+  "style": "B2",
+  "route": "scene",
+  "motif": "lake",
+  "ratio": "16:9",
+  "perspective": "one",
+  "horizon": 0.43,
+  "vanish": [0.62],
+  "key": "side",
+  "from": "left",
+  "subject": "湖对岸的雪林间露出单独一间小屋，窗光沿水面断开。",
+  "lock": "屋顶在画面右侧，两岸有深浅两组树，水面占下三分之一。"
+}

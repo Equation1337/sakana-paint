@@ -1,0 +1,11 @@
+{
+  "style": "B2",
+  "route": "portrait",
+  "ratio": "3:4",
+  "start": "flat",
+  "stop": "split",
+  "key": "rim",
+  "from": "right",
+  "subject": "给已有的海边角色平涂试光。",
+  "lock": "原图裁切、视线、脸型、两手姿势、服装与斑纹位置保持不动。"
+}
