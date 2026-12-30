@@ -1,4 +1,4 @@
 interface:
   display_name: "生图22"
-  short_description: "双画风兽设与场景绘制，支持同稿试光、分轮细化和分阶段 PSD 交付"
-  default_prompt: "用 $shengtu22 按我的兽设画一幅林间投递插画，先定透视和光向，从草稿、清线、平涂画到二分与细化，保留各阶段 PSD。"
+  short_description: "双画风兽设与场景绘画，从动作、清线到上色，支持蒙版局改和分阶段 PSD"
+  default_prompt: "用 $shengtu22 画 B1 林中递信。鸟喙刚夹到纸角，狐爪还没松开，视线跟着信走。让远景安静，保留草稿、清线和成图。"
