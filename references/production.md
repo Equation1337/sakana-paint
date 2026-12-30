@@ -1,74 +1,79 @@
-# 新版 Photoshop 工作流
+# 建任务、续画与多光位比较
 
-本地命令从技能根目录执行。JOB 是独立任务目录，所有文件都放在其顶层。Node.js 18+。客户端通过标准输入输出调用工具，固定目录和文件名，工具参数均为空对象。手动注册时将 node 设为命令，脚本绝对路径与任务目录绝对路径作为两个参数。模型编辑由创作端调用，脚本不发起模型请求。
+示例用 Node.js 22，命令从技能根目录运行。`JOB` 代表新建的本地任务目录。MCP、命令行和图像工具使用同一个目录，原图另存。任务文本为 UTF-8 JSON，单个文件不超过 32 KiB。
 
-|工具|输入|成功时返回|
-|---|---|---|
-|ps_styles|空目录也可|八种画法、参考色与默认画幅|
-|ps_plan|可选 brief.json|主画风、光影、附图顺序和分步提示及复核项|
-|ps_review|可选 landmarks.json|手标点偏移与视觉复查提醒|
-|ps_check|从起点到完稿的 PNG 与可选设置|画布、各图尺寸、摘要和选区|
-|ps_prepare|上述输入与空闲目标文件名|pending、run.jsx、任务编号|
-|ps_collect|已由 Photoshop 执行的任务|verified、软件版本、结构和导出文件摘要|
-|ps_portable|已有阶段图、可选设置与两个附加依赖|portable-verified、PSD 与 PNG，无 Adobe 回执|
-|ps_verify|同一批输入及已有 Portable.psd 和 Portable.png|只读复查每个像素层、复合与合成结果|
-
-## 续画与交付范围
-
-默认 start 为 rough，按完整四阶段处理。若只有现成清线，使用 `"start":"ink"`，任务目录只需 ink.png、flat.png、final.png。若由平涂续画，使用 `"start":"flat"`，只需 flat.png 与 final.png。规划中的 provided 表示用户给定的起点。对应地建立 3 或 2 组及同数复合，不追补之前的阶段。单独交草图或清线时直接交所需稿件，不必运行完稿导出。
-
-命令行规划器依次接受主画风、主题、光影编号、画幅、起点。光影编号用短横线表示跟随主画风。示例命令为 `node scripts/plan.cjs A1 "犬与熊合撑雨伞" B1 4:3 ink`。若要把计划交给 PS 工具，使用同样的设置保存为 brief.json。
-
-## 画风与配准
-
-```json
-{"style":"A1","light":"B1","ratio":"4:3","subject":"两位森林信使交换地图","lock":"小熊在画面左，垂耳犬在右，两只爪分别握住纸的两角","registration":"strict"}
-```
-
-省略 light 就用主画风的光影。ratio 按宽:高填写，这是构图意图，不触发重采样。默认 strict 要求已提供的画布相同。只有检查位置后确认差异仅在右侧或底侧的边缘空隙，才显式使用 trim-edge。每边差异不超过 3 像素且不超过该边的 0.5% 时，以左上为基准取共同范围，不拉伸源图。构图或角色移位要重新编辑，不能靠这个选项自动配准。
-
-## 两种分层
-
-- regions.json 中每个多边形从成图切出一块完整的不透明像素。关闭后露出平涂副本。标一个眼睛不等于自动分出瞳孔、眼白和反光。先列的区域优先，避免交叠。坐标按裁切后宽高归一化。复核 100% 放大图，边缘沿低对比处走。
-- glazes.json 单独生成可关闭的光色层，位于完稿选区上面。用 screen 在光口或反光处提亮，multiply 给背光侧和近景压暗。每层含 label、points、六位十六进制 color（无井号）、mode、opacity（1–60，百分数）、feather（0–0.12，短边比例）。最多六层，PS 羽化半径上限 250 像素。先做小范围试色，关闭和打开比较，避免高光剪白。没有合适区域时省略该文件。
-- 两种设置都使用左上原点、3 至 96 个点、每层唯一名称。完整流程有 6 个基础像素层，清线起步有 5 层，平涂起步有 3 层，另加选区与光色层。例子见 assets/forest-brief.json、forest-regions.json、forest-glazes.json，只用于《林间投递》。草稿、清线、平涂、完稿在四组与四个图层复合中独立切换。需要完整分角色、透明主体或可编辑文字时，另外在 Photoshop 中制作。
-
-## 两条执行路径
+## 三个起点
 
 ```sh
-node scripts/job.cjs "JOB" ps_styles
-node scripts/job.cjs "JOB" ps_plan
-# 根据提示连续绘制，依次保存 rough.png、ink.png、flat.png、final.png
-node scripts/job.cjs "JOB" ps_check
-node scripts/job.cjs "JOB" ps_prepare
-# Photoshop 中选「文件 → 脚本 → 浏览」，打开本次生成的 run.jsx
-node scripts/job.cjs "JOB" ps_collect
+node scripts/plan.cjs
+node scripts/plan.cjs A1 "小熊在桥头借伞" B1 1:1 - bottom portrait split
+node scripts/plan.cjs B2 "保持原姿势试光" - 3:4 flat rim portrait volume
+node scripts/job.cjs JOB ps_plan
+node scripts/job.cjs JOB ps_next
 ```
 
-有原生回执再交付 ST22.psd 与 ST22.png。ps_prepare 或 ps_collect 只返回 pending 时不能声称 Photoshop 已执行。保留 PSD，按需在「窗口 → 图层复合」中检查。输入或设置改变后另开目录。
+`plan.cjs` 位置参数依次为 `style subject light ratio start key route stop`，用 `-` 跳过，未传主编号时列出八种选项。实际作画用 `JOB/brief.json`，参数比位置命令完整。缺少该文件时按 A1 新稿规划，续画务必明确起点。
 
-没有桌面宿主时，以下可选命令在技能目录安装两个本地依赖并输出 Portable.psd 和 Portable.png。已有依赖可跳过第一行。该路径限制 600 万像素，软件羽化采用三次方框模糊近似，Photoshop 原生羽化与混合模式可能有像素差。文件读回检查会核对所交付的各组、图层复合的启用关系、层数和合成预览与 PNG 的一致性。它不会启动 Photoshop，也不生成原生回执。
+- 新角色与风景一起画，用 [combined-brief.json](../assets/combined-brief.json)。
+- 纯场景用 [lake-brief.json](../assets/lake-brief.json)，切到城堡时同步换透视和消失点。
+- 已有平涂用 [light-brief.json](../assets/light-brief.json)，把原图副本命名为 `flat.png`。先读原图宽高，修改比例后再执行。
+- 还原旧委托用 [moon-brief.json](../assets/moon-brief.json) 或 [forest-brief.json](../assets/forest-brief.json)。没有 `pipeline` 字段的旧四张文件任务应补 `"pipeline":"classic"`。不要拿成图倒推虚构的中间图。
 
-```sh
-npm install --no-save --no-package-lock ag-psd@34.4.1 pngjs@7.0.0
-node scripts/job.cjs "JOB" ps_portable
-node scripts/job.cjs "JOB" ps_verify
-```
+## brief.json 可选字段
 
-## 返工定位
+|字段|可填值与含义|
+|---|---|
+|`style`|主编号 A1、A2、A3、A4、B1、B2、B3、B4。默认 A1。决定结构、线、构图及默认画幅。|
+|`subject`、`lock`|各自 1–2400 字符。前者写主体、动作、构图。后者写保持不变的外形、左右、遮挡和数量。用于试光的共同描述里不要指定固定灯位。|
+|`light`|可选的第二个风格编号，只借环境色，默认跟随主编号。`light.png` 单独提供照明画面参考。|
+|`key`|`diffuse` 柔光、`side` 侧光、`rembrandt` 伦勃朗、`rim` 逆光、`bottom` 底光、`top` 顶光。按 A1 至 B4 顺序默认柔、侧、逆、侧、顶、逆、侧、柔。纯场景不能选伦勃朗。|
+|`from`|`left / center / right` 按画面方向。侧光和伦勃朗光默认左，不能用中轴。其余默认中轴。|
+|`ratio`|如 `1:1`、`16:9`、`3:4`，两侧各 1–4 位正整数。续画遵循原稿。|
+|`route`|`portrait` 角色、`scene` 纯场景、`combined` 人景合绘。默认角色。|
+|`motif`|默认 `free`。其他可选 `village / lake / castle`，用于场景和合绘。|
+|`perspective`|`flat / one / two`。角色默认平面，城堡默认两点，其他环境默认一点。|
+|`horizon`、`vanish`|非平面可设。视平线 y 为 0–1，缺省 0.48。消失点 x 数组默认 `[0.5]` 或 `[-0.45,1.4]`。各 x 在 −20 到 20 之间，双点从左到右。画面左上原点，向右向下为正。已有底稿保留原透视。|
+|`pipeline`|默认 `full`。`classic` 限角色，保留草稿、清线、固有色、成图。|
+|`start`、`stop`|使用当前路线的英文阶段名，含起止两端。默认从第一步至 `final`。起点晚于第一步时必须提供该步 PNG。已有第一步加 `"provided":true`。同名起止只处理这一步，已有该步时直接核对。|
+|`registration`|默认 `strict` 同尺寸，`trim-edge` 仅在确认右或下边有无内容的窄边时显式使用。|
 
-尺寸错误先对照四幅图与关键点。区域为空先看多边形顺序、交叠和面积。工具报告已有输出就换一个新目录。原生脚本启动前核对输入图已经关闭且没有同名目标，把已有工程保留在原处。需要局部改颜色时，只动对应像素层或光色层，先冻结另外三组，再另存并复查图层复合。
+单个任务只保留一条连续路径。`layout → rough → ink → flat → split → volume → hair → detail → final` 是合绘顺序。角色去掉 `layout`。纯场景去掉 `rough / ink / hair`。例如已有线稿仅铺色时选择 `start=ink`、`stop=flat`，不需要提交草稿。已有底稿但想重画该阶段时，保留原件作参考，在新目录从它的上一步开始编辑。
 
-## 把图片实际交给绘图工具
+## 每轮实际做什么
 
-任务目录可放四种参考文件，每类最多一张，扩展名可用 png、jpg、jpeg、webp。character 提供身份，look 提供主画法，detail 补充眼或笔触，light 只提供明暗。对话内已有的参考也可直接使用。勿将私有参考提交到公开项目。ps_plan 只列文件名，不解码、不上传、不调用模型。每步按 inputs 实际附图，阶段稿必须居首。若所用模型支持的图片数较少，先保留阶段稿、角色设定与主画法，再改提示里的顺序。命令行 plan.cjs 不读取任务目录。
-
-## 检查是否画偏
-
-运行 `node scripts/job.cjs JOB ps_review`。没放 landmarks.json 就只列各阶段肉眼检查项。在第一张可用稿上手动标出至少两个清楚的点，按画面左上角为原点，记 [x/宽,y/高]。后续稿用同名点，依序追加。续画时从 ink 或 flat 起写。可见单眼就选眼中心、耳根、爪尖等可见点，别编造被遮住的点。
+1. `ps_plan` 返回阶段、输入、提示、复核问题、修复建议和相关分集编号。可放 `character` 角色、`look` 画法、`detail-ref` 局部、`light` 照明，每个名称限一个 png、jpg、jpeg 或 webp 文件。完整流程保留 `detail.png` 作为细化阶段，旧任务的局部 PNG 参考须改名为 `detail-ref.png`。按 `inputs` 顺序附上真实图片。纯场景忽略人物参考，清线和平涂不附光图。没有附图能力时明确告知并用文字记录限制。
+2. `ps_next` 读已有文件的连续前缀。`provide` 要求提供起始原稿，`draw` 时用 `next.prompt` 和 `next.inputs` 进行一次实际新绘或编辑。图像工具若只支持一张输入，优先上一步，其他约束转文字并重排提示中的图号。每次只把该步作品保存为 `next.file`。
+3. 对照 `manual.review` 与 `manual.repair` 目检。`review` 时先复核警告，即便还有 `next` 也先不画下去。`files-ready` 后仍须目检。工具只检查当前提供的文件，没有自动识别角色或匹配画风。文件中间缺步、完全相同的文件或尺寸不符会报错，先恢复正确的上游。
+4. 严格锁定身份时，把已有且每张可见的 2–32 个点记入 `landmarks.json`。从任务起点连续记录，每步点名相同。比较相邻阶段与首张的位移，超过短边约 2% 会提醒。透视变化或故意调整要结合画面判断。
 
 ```json
-{"rough":{"鼻点":[0.5,0.6],"爪尖":[0.7,0.8]},"ink":{"鼻点":[0.5,0.6],"爪尖":[0.74,0.8]}}
+{
+  "flat":{"左耳根":[0.28,0.26],"信封角":[0.67,0.59]},
+  "split":{"左耳根":[0.28,0.26],"信封角":[0.67,0.59]}
+}
 ```
 
-按 brief 中画幅估算相邻两步与累计位移。超过短边 2% 提示 review，逐项看 step 与 total，并目视复核。within-guide 仅说明已标点未超过建议线。位置相同仍可能画错表情、颜色或笔法。检查不会暂停导出，不会更改原稿。参考 assets/moon-landmarks.json 与 forest-landmarks.json，勿直接套到新画面。
+5. 需要检查亮暗时，把已确定光位下、同一材质且没有纹样干扰的受光点与暗点放入 `values.json`，再运行 `ps_values`。以下仅示意格式，坐标必须根据当前图重标。切换光位后重新预测亮暗点。
+
+```json
+[{"label":"同一片袖料","lit":[0.42,0.53],"shade":[0.49,0.57],"min":12}]
+```
+
+可放 1–24 对，`min` 可省略。自二分或本任务首张有光图起，逐图计算采样点周围的 8 位加权亮度中位数，权重为 0.2126、0.7152、0.0722，邻域半径约为短边的 0.2%，限 1–5 像素。亮减暗不为正或低于自定差值就提示复核。透明采样区会报错。它不能推断光源、材质或遮挡。数值属于本工具的复核规则。
+
+## 同一张平涂换光
+
+```sh
+node scripts/job.cjs JOB ps_lights
+```
+
+任务路径中要已有 `flat.png`。返回同一来源的摘要和六份备选计划，纯场景五份。只取用户要比较的光位。每个 `folder` 建一个新目录，复制完全相同的平涂和必要参考，把 `changes` 覆盖进原简报。检查并移除与新光源冲突的文字和旧光图，再重新运行 `ps_plan`。各目录都只从平涂画到 `split.png`。禁止用前一版二分作为下一版底图。选好后在新任务保留同一份平涂和选中的二分，改 `stop` 到要求的终点，从 `ps_next` 接续。
+
+## 可重复测试
+
+```sh
+npm install --no-save --no-package-lock pngjs@7.0.0 ag-psd@34.4.1
+node scripts/test.cjs
+```
+
+规划、文件检查、定位与原生 JSX 准备只需 Node。取样需要 pngjs，离线 PSD 和测试还需 ag-psd。依赖安装在本地可写副本，或用独立安装目录的 `node_modules` 设置 `NODE_PATH`。测试使用临时合成图，检查路线、输入顺序、无效参数、反向亮暗、定位漂移、旧任务与离线 PSD 回读。输出的 `photoshopFixture` 是可选原生回归测试目录，未调用绘图模型或 Photoshop。原生验证见 [Photoshop 交付](photoshop.md)。
