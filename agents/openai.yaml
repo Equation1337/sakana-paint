@@ -1,4 +1,4 @@
 interface:
   display_name: "生图22"
-  short_description: "糖彩贴纸与轻线薄涂双画风，从草稿校准眼形、清线到分层完稿"
-  default_prompt: "用 $shengtu22 按我的兽设分别画糖彩贴纸和轻线薄涂，逐步核对表情与接触点，保留四阶段 PSD。"
+  short_description: "双画风兽设与场景绘制，支持同稿试光、分轮细化和分阶段 PSD 交付"
+  default_prompt: "用 $shengtu22 按我的兽设画一幅林间投递插画，先定透视和光向，从草稿、清线、平涂画到二分与细化，保留各阶段 PSD。"
