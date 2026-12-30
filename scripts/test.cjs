@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),vm=require('node:vm');
 const check=require('node:assert/strict'),{spawnSync}=require('node:child_process'),{PNG}=require('pngjs');
 const db=require('../assets/styles.json'),plan=require('./plan.cjs'),make=b=>plan(db,b);
-const root=fs.mkdtempSync(path.join(os.tmpdir(),'st22-v4-'));
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'st22-v5-'));
 let cases=0;
 for(const {id:style} of db.styles)for(const key of ['side','diffuse','rembrandt','top','bottom','rim'])
  for(const [route,count] of [['portrait',8],['scene',6],['combined',9]]){
@@ -90,4 +90,65 @@ save('rough.png',png(2));rpc('ps_check',/Duplicate/);
 save('rough.png',png(1,132));rpc('ps_next',/ratio/);
 save('rough.png',png(1,129));rpc('ps_next',/dimensions/);
 save('rough.png',png(1));rpc('ps_check',/Missing stage/);
-console.log(JSON.stringify({status:'ok',cases,portable:7,photoshopFixture:path.join(root,'combined')}));
+
+const notes=fs.readFileSync(path.join(__dirname,'../references/studies.md'),'utf8');
+const entries=new Set(Array.from(notes.matchAll(/^\| ([FGHPC]\d+) \[/gm),m=>m[1]));
+check.equal(entries.size,46);
+check.equal((notes.match(/\?p=\d+&t=\d+/g)||[]).length,137);
+for(const {id:style} of db.styles){
+ for(const route of ['portrait','scene','combined']){
+  const p=make({style,route});
+  check.equal(p.version,5);
+  for(const s of p.stages){
+   check(s.study.length>0&&s.study.every(id=>entries.has(id)));
+   if(route==='scene')check(!s.prompt.includes('眼睑'));
+  }
+ }
+}
+const sample=make(require('../assets/combined-brief.json'));
+check(sample.stages[0].prompt.includes('远处桥栏'));
+check(sample.stages[1].prompt.includes('近趾压住'));
+check(sample.stages[2].prompt.includes('披肩处压出短折'));
+check(!sample.stages[5].prompt.includes('候选'));
+check(!sample.stages.at(-1).prompt.includes('披肩处压出短折'));
+check(!make({start:'final',drawing:{rest:'保持安静'}}).stages[0].prompt.includes('保持安静'));
+for(const drawing of [null,[],true,{rest:1},{typo:''},{fur:' '},{gesture:'长'.repeat(161)}])
+ check.throws(()=>make({drawing}),/drawing/);
+check.throws(()=>make({route:'scene',drawing:{expression:'睁眼'}}),/scene/);
+job('repair',{style:'B1',start:'final',stop:'final'});
+rpc('ps_patch',/Missing base/);
+const before=png(1);
+save('final.png',before);
+save('candidate.png',png(6,129));rpc('ps_patch',/dimensions/);
+save('candidate.png',png(6));save('mask.png',png(1));rpc('ps_patch',/opaque RGB/);
+const mask=PNG.sync.read(before);
+function shades(a,b,c=255){
+ for(let i=0;i<mask.data.length;i+=4){
+  const w=i===0?b:i===4?c:a;
+  mask.data.set([w,w,w,255],i);
+ }
+ save('mask.png',PNG.sync.write(mask));
+}
+shades(255,255);rpc('ps_patch',/protected black/);
+shades(0,0,0);rpc('ps_patch',/protected black/);
+shades(0,128);
+save('candidate.png',before);rpc('ps_patch',/No change/);
+save('candidate.png',png(6));
+const out=rpc('ps_patch');
+check.equal(out.status,'proposal');
+check.equal(out.outsideChanged,0);check.equal(out.changedPixels,2);
+const patched=PNG.sync.read(fs.readFileSync(path.join(dir,out.output))).data;
+check.deepEqual(patched.subarray(8),PNG.sync.read(before).data.subarray(8));
+check.equal(patched[1],104);check.equal(patched[5],114);
+check.deepEqual(fs.readFileSync(path.join(dir,'final.png')),before);
+rpc('ps_patch',/EEXIST/);
+job('partial',{style:'A2'});
+save('rough.png',png(1));save('ink.png',png(2));shades(0,128);
+const transparent=PNG.sync.read(png(5));transparent.data[3]=0;
+save('candidate.png',PNG.sync.write(transparent));
+check.equal(rpc('ps_patch').base,'ink.png');
+const alpha=PNG.sync.read(fs.readFileSync(path.join(dir,'patched.png'))).data;
+check.equal(alpha[1],98);check.equal(alpha[3],127);
+check.equal(rpc('ps_next').next.key,'flat');
+
+console.log(JSON.stringify({status:'ok',cases,lessons:entries.size,patchJobs:2,portable:7,photoshopFixture:path.join(root,'combined')}));

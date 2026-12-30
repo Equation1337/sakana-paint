@@ -52,7 +52,7 @@ function next(){
   const warnings=[...(marks.results||[]).filter(m=>m.warnings.length),...(tone.results||[]).filter(m=>m.warning)];
   const stage=remaining[0]||null;
   return {status:warnings.length?'review':stage?stage.source==='provided'?'provide':'draw':'files-ready',
-    done,manual:last?{file:last.file,review:last.review,repair:last.repair}:null,warnings,next:stage};
+    done,manual:last?{file:last.file,review:last.review,repair:last.repair,study:last.study}:null,warnings,next:stage};
 }
 function lights(){
   const p=makePlan(),{hashes}=progress(p);
@@ -122,7 +122,8 @@ const ops={
  ps_review:()=>review(makePlan()),ps_values:()=>{const p=makePlan();progress(p);return values(p)},
  ps_check:inspect,ps_prepare:prepare,ps_collect:collect,
  ps_portable:()=>require('./portable.cjs')(inspect(),input,join),
- ps_verify:()=>require('./portable.cjs')(inspect(),input,join,true)
+ ps_verify:()=>require('./portable.cjs')(inspect(),input,join,true),
+ ps_patch:()=>require('./patch.cjs')(progress(makePlan()).done.at(-1),{input,png,put,sha})
 };
 const desc=[
  'List eight drawing styles.', 'Plan the ordered drawing edits, review checks and input roles.',
@@ -131,14 +132,15 @@ const desc=[
  'Compare manually placed landmarks.', 'Compare marked lit/shaded point pairs using local PNGs.',
  'Check stage sizes, format, digests, regions and export structure.',
  'Create the local JSX job for Photoshop.', 'Check Photoshop reopen receipt and both exports.',
- 'Build and check an offline PSD and PNG.', 'Recheck the offline outputs against the stage files.'
+ 'Build and check an offline PSD and PNG.', 'Recheck the offline outputs against the stage files.',
+  'Apply candidate.png inside mask.png on the latest stage. Verify protected pixels and save a new patched.png.'
 ];
 function rpc(m){
   const {id,method,params:p={}}=m; if(id===undefined)return;
   let reply={jsonrpc:'2.0',id};
   function error(code,message){return {...reply,error:{code,message}}}
   if(m.jsonrpc!=='2.0')return error(-32600,'Invalid Request');
-  if(method==='initialize')reply.result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(p.protocolVersion)?p.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'shengtu22-photoshop',version:'4.0.0'}};
+  if(method==='initialize')reply.result={protocolVersion:['2024-11-05','2025-03-26','2025-06-18','2025-11-25'].includes(p.protocolVersion)?p.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'shengtu22-photoshop',version:'5.0.0'}};
   else if(method==='ping')reply.result={};
   else if(method==='tools/list')reply.result={tools:Object.keys(ops).map((name,i)=>({name,description:desc[i],inputSchema:{type:'object',properties:{},additionalProperties:false}}))};
   else if(method==='tools/call'){

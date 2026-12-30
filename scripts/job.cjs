@@ -5,7 +5,7 @@ const [dir,op]=process.argv.slice(2);
 if(!dir||!op)throw Error('node job.cjs <folder> <operation>');
 const server=spawn(process.execPath,[path.join(__dirname,'ps-mcp.cjs'),path.resolve(dir)],{stdio:['pipe','pipe','inherit'],windowsHide:true});
 function send(id,method,params){server.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n')}
-send(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'st22-job',version:'4.0'}});
+send(1,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'st22-job',version:'5.0'}});
 let done=false;
 rl.createInterface({input:server.stdout}).on('line',l=>{
   const {result:r,error,id}=JSON.parse(l);

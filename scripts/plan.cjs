@@ -28,7 +28,7 @@ function plan(db,opts={}){
  const {style=db.default,subject,lock,ratio,light=style,registration='strict',route='portrait',motif='free',pipeline='full',
    start,stop='final',provided, perspective=motif==='castle'?'two':route==='portrait'?'flat':'one',
    horizon=.48,vanish=perspective==='two'?[-.45,1.4]:[.5]}=opts;
- const keys='style subject lock ratio light registration route motif pipeline start stop provided perspective horizon vanish key from'.split(' ');
+ const keys='style subject lock ratio light registration route motif pipeline start stop provided perspective horizon vanish key from drawing'.split(' ');
  guard(Object.keys(opts).every(k=>keys.includes(k)),'Unknown field. Use '+keys.join(', '));
  guard(['portrait','combined','scene'].includes(route)&&['full','classic'].includes(pipeline),'Invalid route or pipeline');
  const pure=route==='scene', env=route!=='portrait', classic=pipeline==='classic';
@@ -64,41 +64,43 @@ function plan(db,opts={}){
  const mix=style!==light;
  const intro=[r,subject??(pure?'绘制一幅有明确主景的原创环境插画':'原创兽设完成一个明确动作'),
    lock??(pure?'保留地形、建筑比例与遮挡':'锁定物种、耳尾、眼色、斑纹、动作、服装和道具。'),
-   pure?'纯场景，不加角色。'+(a?'简笔彩线，留大块平色。':'轻细线，按距离收边。'):supplied?'原稿五官和姿态优先，保持物件数量与位置。':f.shape+' '+f.avoid,
+   pure?'纯场景，不加角色。'+(a?'简笔彩线，留大块平色。':'轻细线，按距离收边。'):supplied?'原稿五官和姿态优先，保持物件数量与位置。':env?'只用剪影确定角色占位。':f.shape+' '+f.avoid,
    supplied?'保留原幅、方向及所有既有接点，不补造物件。':pure?'':s.layout,
    '不画辅助文字、界面、签名或水印。只交一张同画幅阶段图。'].join(' ');
  const budget=a?'保持整片平色，单阶投影为主。体积只靠少量相邻色和断笔。':'大面概括，交界线有软硬，重点清楚，远处省略。';
  const hue='只借环境色。'+(pure||mix||opts.key!==undefined?'只参考色相和冷暖，不引入新景物或光源。':t.borrow)+' 候选 '+t.swatches.join(' ')+'。显式光位与设定色优先。';
  const camera=supplied?'沿用原透视，若与目标冲突先指出，不重构。':geometry;
- const profileLight=(mix||supplied||pure||opts.key!==undefined||opts.from!==undefined)?'':s.light;
+ const profileLight=(mix||supplied||pure||a||opts.key!==undefined||opts.from!==undefined)?'':s.light;
  const split='沿固有色建立明暗两组。先大暗面，再检查遮挡者、投影方向和承影面。保留原色，暂不画反光、高光、颗粒或光晕。';
  const volume=a?'只在相接处压一小块，影内回一点环境色。保留一阶轮廓。':'分受光面、转灰面、暗面。先修形体交界，再补窄接触影和弱反光，最亮点留到焦点。';
  const hair=a?'依发束或主要材质走向收一两处折面，保留平色和断笔。':'按发束或主材质走势分大块明暗，反光带随朝向变宽、折断、收尖。遮挡处停笔。';
- const focus=a?'只修表情接点、持物边缘和装饰节奏。':'先理顺脸颈和爪的受光边，检查可见虹膜的上暗下透，再分衣褶、扣件和饰物的材质。';
+ const focus=a?'只校对表情与交叠的短线。':'只校对视线与动作落点，衣扣与饰物服从衣料整块。';
  const jobs={
   layout:[space+' '+camera+' 用三块灰试主次和地面。'+(pure?'':'用剪影预留角色、视线和接触点。'),'缩小后主形是否从远景分离？同组退线是否相交在同一消失点？','先改视平线、落点和大形，清掉纹理。',[...(perspective==='one'?[7]:perspective==='two'?[8]:[]),...refs]],
   rough:[f.rough+' 头球接下颌，眼带随转面，肩颈与手势先于刘海配件。用简单体说明朝向。'+camera,f.review[0],'只修眼带、头颈比、手势负形和肩宽，再盖发束。',[1,2,13]],
   ink:[f.ink+' 先过发束和脸的交叉，再清领口、手势与可见五官，删除透视辅助线。',f.review[1],'降低草稿可见度，逐条重接错线，保留有意断笔。',[14]],
   flat:[(pure?'去掉辅助线。以硬边分铺天、地、主物材质，不带投影。':f.flat)+(env?blocks:'')+' 把需变色的区域分开，检查尖角漏白。',pure?'去线后屋顶、墙体或地形是否分得开？':f.review[2],'按前后遮挡补漏，先修遮罩再换色。',pure?refs:env?[15,...refs]:[15]],
-  split:[split,pure?'同向坡面是否同亮，檐下、拱洞、墙脚投影是否符合光位？':test,pure?'先按朝向重新分面，再沿主光反向检查投影落点。':fix,[...new Set([1,2,...lessons])]],
+  split:[split+profileLight,pure?'同向坡面是否同亮，檐下、拱洞、墙脚投影是否符合光位？':test,pure?'先按朝向重新分面，再沿主光反向检查投影落点。':fix,[...new Set([1,2,...lessons])]],
   volume:[volume,'眯眼后是否仍是原来的两组？同材质的反光能否压在受光面以下？','暂隐高光和反光，先恢复二分，再局部加回。',[9]],
   hair:[hair,'是否出现横贯每一束的发光条或逐根碎毛？','把高光按曲面切开，抹掉背光侧和遮挡处的亮带。',[16]],
-  detail:[(pure?'':focus)+(env?finish:''),'最高对比是否落在叙事点？材质边缘是否有远近之分？','弱化非焦点纹理，恢复遮挡次序。',pure?refs:env?[17,...refs]:[17]],
-  final:[(classic?[split,volume,hair,focus].join(' '):'保持已通过的明暗和形状。')+(pure?'统一天空与地面色温，虚化次要边，明确主景。':f.final)+profileLight,
+  detail:[(pure?'':focus)+(pure||env&&motif!=='free'?finish:''),'最高对比是否落在叙事点？材质边缘是否有远近之分？','弱化非焦点纹理，恢复遮挡次序。',pure?refs:env?[17,...refs]:[17]],
+  final:[(classic?[split+profileLight,volume,hair,focus].join(' '):'保持已通过的明暗和形状。')+(pure?'统一天空与地面色温，虚化次要边，明确主景。':f.final),
    pure?'遮掉细节，空间、光向与主景是否成立？':f.review[3],'关掉新增光效。结构错回草稿，光向错回二分，材质错只改局部。',classic?[1,2,...lessons,9,16,17]:pure?refs:[17]]
  };
  const stages=list.slice(lo,hi+1).map((k,i)=>{
    const [task,review,repair,parts]=jobs[k],source=i?list[lo+i-1]+'.png':supplied?'provided':'brief';
    const lit=['split','volume','hair','detail','final'].includes(k);
    const prompt=source==='provided'?'核对原图、画幅和锁定项，直接使用这张底稿。'+intro:
-     [i?'编辑第一张输入图，保留裁切、视角、动作接点和左右。':'',intro,task,
-      k==='layout'?'只画空间大形，角色只作无五官剪影占位。':!pure?'仅处理可见的眼和配件，闭眼不添加虹膜。':'',
+     [i?'只编辑第一张底稿，锁定画幅、左右、数量和动作，不加字。'+(lock||''):'',
+      !i?intro:k==='rough'?[subject,f.shape,f.avoid].filter(Boolean).join(' '):'',task,
+      k==='layout'?'只画空间大形，角色只作无五官剪影占位。':!pure&&['rough','ink','flat','detail'].includes(k)?'闭眼及遮挡处不补虹膜。':'',
       lit?lightRule:['rough','layout'].includes(k)?'仅规划光向 '+label+' '+dir+'，不做成稿光效。':'',
-      lit?hue:'',lit?budget:''].filter(Boolean).join(' ');
+      k==='split'||classic&&k==='final'?hue:'',lit?budget:''].filter(Boolean).join(' ');
    return {key:k,title:String(lo+i+1).padStart(2,'0')+'  '+titles[k],file:k+'.png',source,prompt,review,repair,lessons:[...new Set(parts)]};
  });
- return {version:4,style,light,name:mix?s.name+' × '+t.name:s.name,route,pipeline,motif,ratio:r,registration,start:list[lo],stop,provided:supplied,
-  family:f.label,swatches:t.swatches,example:'assets/'+f.example,key,from,lightRule,perspective,geometry:camera,stages};
+ require('./hand.cjs')(stages,opts.drawing,{style,pure,classic});
+ return {version:5,style,light,name:mix?s.name+' × '+t.name:s.name,route,pipeline,motif,ratio:r,registration,start:list[lo],stop,provided:supplied,
+  family:f.label,swatches:t.swatches,example:'assets/'+f.example,exampleUse:'旧流程存档，不用作画法参考',studyIndex:'references/studies.md',key,from,lightRule,perspective,geometry:camera,stages};
 }
 function bind(p,names){
  const slots={};
