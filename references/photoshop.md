@@ -39,6 +39,7 @@
 |命令|结果|
 |---|---|
 |`ps_styles`、`ps_plan`|八种画法与任务阶段、输入图序、检查项|
+|`ps_patch`|[蒙版局部返修](production.md#局部补丁)，验证黑区像素并另存提案，不启动 Photoshop|
 |`ps_next`、`ps_lights`|下一步或同底稿的独立试光计划|
 |`ps_review`、`ps_values`|人工标记的坐标漂移与同材质取样差值|
 |`ps_check`|连续阶段、尺寸、文件摘要、分区、光色层与预期结构|
