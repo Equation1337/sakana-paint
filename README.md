@@ -1,4 +1,10 @@
-# 生图22 v4 · 从平涂试光到插画完稿
+# 生图22 v5 · 从动作到笔触
+
+> 用 $shengtu22 画 B1 林间递信。小鸟刚咬到纸角，狐狸还没松爪。我要看出它在等小鸟接稳。眼神跟着信走，远处桥栏只留一道灰绿。
+
+v5 把这句话拆到每个绘制阶段。草稿先交代手腕和纸边的遮挡，清线处理毛束的长短和交叠，细化时回到小图删去抢眼的叶片和配件。只修一处时可以锁定蒙版以外的像素。保留八种画风、六种光位、旧四步和完整分阶段 PSD。
+
+[绘画入口](SKILL.md) · [同一动作如何改稿](references/decisions.md) · [五套课逐节选读](references/studies.md) · [新简报示例](assets/combined-brief.json) · [蒙版局改](references/production.md#局部补丁)
 
 用一句话选择 A1–A4 糖彩贴纸或 B1–B4 轻线薄涂，指定画到哪一步、光从哪里来。可以从零起稿，也能拿现有线稿铺色、用同一张平涂比较灯位，最后在 Photoshop 里逐阶段查看。
 
@@ -29,7 +35,7 @@
 下载本分支或克隆到支持本地技能的客户端的技能目录下，文件夹名为 `shengtu22`。让客户端加载 `SKILL.md`，保留同级 `agents`、`assets`、`references`、`scripts`。命令行示例使用 Node.js 22。
 
 ```sh
-git clone --branch study-light-v4 --single-branch https://github.com/Equation1337/sakana-paint.git shengtu22
+git clone --branch hand-drawn-v5 --single-branch https://github.com/Equation1337/sakana-paint.git shengtu22
 cd shengtu22
 node scripts/plan.cjs
 node scripts/plan.cjs B1 "邮差在林间递信" - 16:9 - top combined
@@ -47,6 +53,11 @@ node scripts/job.cjs JOB ps_next
 要求原生 PSD 时用 `ps_check` 和 `ps_prepare`，在本机 Photoshop 运行生成的 `run.jsx`，用 `ps_collect` 核对重开回执。缺少 Photoshop 时可选 `ps_portable` 和 `ps_verify` 生成与回读离线 PSD。归档层按实际画过的步骤创建。保留原生工作稿以继续编辑每笔和蒙版。
 
 ## 课程如何进入工作流
+
+五套新增视频的目录共 453 个分集条目，按动作、造型、线条、明暗与用色选出 46 节，共 137 个画面定位，另抽听部分讲解。包含重复案例，未逐集完整观看。见[观察与练习的逐项对照](references/studies.md)。阶段返回的 `study` 是该表索引，`lessons` 是原有光影课序号。
+
+本地执行 `node scripts/test.cjs` 可复测规划、蒙版保护和离线分层文件。需要 Node.js 22 可加载 `pngjs@7.0.0` 和 `ag-psd@34.4.1`，可在技能根目录执行 `npm install --no-save --no-package-lock pngjs@7.0.0 ag-psd@34.4.1`。测试使用合成图案，画风需实际看稿判断。
+
 
 参照[天生绘画入门的 17 集视频 BV1rDckzGEiX](https://www.bilibili.com/video/BV1rDckzGEiX/)。P1–6 的同稿光位比较用于二分，P7–9 的透视与素描用于空间和体积，P10–12 分成三种场景练习，P13–17 用于从头像起稿到分轮细化。根据分集画面抽样和可读画内提示整理，未逐句核对音频。新增的文件阶段、工具、质检方法和画风适配由本项目设计。库内不分发原片、课件或参考截图，也没有模型权重训练。
 
